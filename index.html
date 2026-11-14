@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>FanStore | Catálogo Oficial</title>
+  <link rel="icon" id="faviconLogo" type="image/png" href="">
+  <link rel="shortcut icon" id="shortcutFaviconLogo" type="image/png" href="">
   <meta property="og:title" content="FanStore - Catálogo en Tiempo Real">
   <meta property="og:description" content="Elegí el modelo de tu iPhone, mirá los colores disponibles y armá tu pedido online.">
   <style>
@@ -93,7 +95,6 @@
       box-shadow: 0 4px 14px rgba(0,0,0,0.05); display: flex; flex-direction: column;
       transition: transform 0.2s, opacity 0.2s;
     }
-    /* ESTILO PARA PRODUCTOS SIN STOCK (GRISADOS ABAJO) */
     .card.agotado {
       opacity: 0.62;
       filter: grayscale(45%);
@@ -154,7 +155,6 @@
       transform: scale(1.18);
       box-shadow: 0 0 0 2px white, 0 0 0 4px var(--accent);
     }
-    /* TACHADO SUTIL SI ESE COLOR PUNTUAL NO TIENE STOCK */
     .swatch.swatch-agotado {
       opacity: 0.45;
     }
@@ -207,7 +207,6 @@
     }
     .detalle-foto-box img { width: 100%; height: 100%; object-fit: cover; }
     
-    /* FLECHAS DEL CARRUSEL */
     .flecha-carrusel {
       position: absolute; top: 50%; transform: translateY(-50%);
       width: 38px; height: 38px; border-radius: 50%; border: none;
@@ -356,7 +355,7 @@
           1. Arriba de todo, elegí el <b>modelo de tu iPhone</b> para ver únicamente los accesorios compatibles con tu teléfono.<br>
           2. Tocá los <b>circulitos de colores</b> en cada producto para ver los tonos y tocá la foto si querés verla más grande.<br>
           3. Apretá en <b>"➕ Agregar al pedido"</b> en todo lo que te guste.<br>
-          4. Cuando termines, tocá la barra de abajo que dice <b>"Ver pedido 💬"</b>, escribí tu nombre y tocá <b>"Enviar pedido por WhatsApp"</b> para que te llegue el resumen directo a nuestro chat y coordinemos la entrega.
+          4. Cuando termines, tocá la barra de abajo que dice <b>"Ver pedido 💬"</b>, escribí tu nombre y localidad, y tocá <b>"Enviar pedido por WhatsApp"</b> para coordinar la entrega.
         </p>
       </div>
 
@@ -383,7 +382,7 @@
     <button class="btn-ver-pedido">Ver pedido 💬</button>
   </div>
 
- <!-- MODAL DETALLE DE PEDIDO -->
+  <!-- MODAL DETALLE DE PEDIDO -->
   <div class="modal-fondo" id="modalCarrito">
     <div class="modal-caja">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -410,7 +409,6 @@
     let categoriaActual = "TODAS";
     let carrito = [];
 
-    // Variables para el carrusel de fotos en el modal
     let fotosModalActuales = [];
     let indiceFotoModal = 0;
 
@@ -424,10 +422,43 @@
       return limpia;
     }
 
+    // Coloca el logo en la página y genera el ícono cuadrado para la pestaña de Chrome
+    function aplicarFaviconEnPestana(urlImagen) {
+      const link1 = document.getElementById("faviconLogo");
+      const link2 = document.getElementById("shortcutFaviconLogo");
+      if (link1) link1.href = urlImagen;
+      if (link2) link2.href = urlImagen;
+
+      // Adaptar el logo rectangular a un lienzo cuadrado de 64x64 para que Chrome no lo aplaste
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = function() {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 64;
+          canvas.height = 64;
+          const ctx = canvas.getContext("2d");
+          const escala = Math.min(64 / img.width, 64 / img.height);
+          const ancho = img.width * escala;
+          const alto = img.height * escala;
+          const x = (64 - ancho) / 2;
+          const y = (64 - alto) / 2;
+          ctx.drawImage(img, x, y, ancho, alto);
+          const dataUrl = canvas.toDataURL("image/png");
+          if (link1) link1.href = dataUrl;
+          if (link2) link2.href = dataUrl;
+        } catch (e) {
+          // Si es un link externo sin permisos de canvas, mantiene la imagen directa
+        }
+      };
+      img.src = urlImagen;
+    }
+
     function configurarLogo() {
       if (URL_LOGO && URL_LOGO.trim() !== "") {
         const srcLogo = transformarLinkDrive(URL_LOGO);
         document.getElementById("contenedorLogo").innerHTML = `<img src="${srcLogo}" alt="FanStore" class="logo-img">`;
+        aplicarFaviconEnPestana(srcLogo);
       }
     }
 
@@ -467,13 +498,101 @@
     }
 
     function extraerModelosIndividuales(textoModelo) {
-      const partes = String(textoModelo).split("/");
+      const textoOriginal = String(textoModelo).trim();
+      const lowerOriginal = textoOriginal.toLowerCase();
+
+      const esOtroAccesorio = lowerOriginal.includes("watch") ||
+                              lowerOriginal.includes("correa") ||
+                              lowerOriginal.includes("malla") ||
+                              lowerOriginal.includes("mm") ||
+                              lowerOriginal.includes("airpods") ||
+                              lowerOriginal.includes("cargador") ||
+                              lowerOriginal.includes("cable") ||
+                              lowerOriginal.includes("20w") ||
+                              lowerOriginal.includes("usb") ||
+                              lowerOriginal.includes("universal");
+
+      if (esOtroAccesorio) {
+        return [textoOriginal.replace(/\s+/g, " ")];
+      }
+
+      const partes = textoOriginal.split("/");
+      const esIphone = lowerOriginal.includes("iphone") || /^\d{1,2}\b/.test(lowerOriginal) || /^x[rs]?\b/i.test(lowerOriginal);
+
       return partes.map(p => {
         let limpio = p.trim();
-        if (!limpio.toLowerCase().startsWith("iphone")) {
+        if (esIphone && !limpio.toLowerCase().startsWith("iphone")) {
           limpio = "iPhone " + limpio;
         }
         return limpio.replace(/\s+/g, " ");
+      });
+    }
+
+    // Ordena del iPhone más nuevo (17 Pro Max) al más viejo, y Watch/accesorios al final
+    function obtenerPesoModelo(nombreModelo) {
+      const m = nombreModelo.toLowerCase().trim();
+      const esIphone = m.includes("iphone") && !m.includes("watch") && !m.includes("mm");
+
+      if (!esIphone) {
+        return { grupo: 0, generacion: 0, variante: 0, texto: m };
+      }
+
+      let generacion = 0;
+      const matchNum = m.match(/\b(\d{1,2})\b/);
+      if (matchNum) {
+        generacion = parseInt(matchNum[1], 10);
+      } else if (m.includes("xs")) {
+        generacion = 10.5;
+      } else if (m.includes("xr")) {
+        generacion = 10.2;
+      } else if (/\bx\b/.test(m)) {
+        generacion = 10;
+      } else if (m.includes("se")) {
+        generacion = 9;
+      }
+
+      let variante = 2;
+      if (m.includes("pro max") || m.includes("promax")) {
+        variante = 5;
+      } else if (m.includes("pro")) {
+        variante = 4;
+      } else if (m.includes("plus") || m.includes("air") || m.includes("max")) {
+        variante = 3;
+      } else if (m.includes("mini")) {
+        variante = 1;
+      }
+
+      return { grupo: 1, generacion: generacion, variante: variante, texto: m };
+    }
+
+    function armarMenuModelos() {
+      const setModelos = new Set();
+      catalogoCompleto.forEach(item => {
+        extraerModelosIndividuales(item.modelo).forEach(m => setModelos.add(m));
+      });
+
+      const listaOrdenada = Array.from(setModelos).sort((a, b) => {
+        const pesoA = obtenerPesoModelo(a);
+        const pesoB = obtenerPesoModelo(b);
+
+        if (pesoB.grupo !== pesoA.grupo) {
+          return pesoB.grupo - pesoA.grupo;
+        }
+        if (pesoB.generacion !== pesoA.generacion) {
+          return pesoB.generacion - pesoA.generacion;
+        }
+        if (pesoB.variante !== pesoA.variante) {
+          return pesoB.variante - pesoA.variante;
+        }
+        return a.localeCompare(b, undefined, { numeric: true });
+      });
+
+      const select = document.getElementById("selectModelo");
+      listaOrdenada.forEach(mod => {
+        const opt = document.createElement("option");
+        opt.value = mod.toLowerCase();
+        opt.textContent = mod;
+        select.appendChild(opt);
       });
     }
 
@@ -489,21 +608,6 @@
       } catch (err) {
         document.getElementById("estadoCarga").innerHTML = "⚠️ Asegurate de pegar tu URL_SCRIPT en el código y publicar con acceso para 'Cualquier persona'.";
       }
-    }
-
-    function armarMenuModelos() {
-      const setModelos = new Set();
-      catalogoCompleto.forEach(item => {
-        extraerModelosIndividuales(item.modelo).forEach(m => setModelos.add(m));
-      });
-      const listaOrdenada = Array.from(setModelos).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-      const select = document.getElementById("selectModelo");
-      listaOrdenada.forEach(mod => {
-        const opt = document.createElement("option");
-        opt.value = mod.toLowerCase();
-        opt.textContent = mod;
-        select.appendChild(opt);
-      });
     }
 
     function armarMenuCategorias() {
@@ -549,7 +653,6 @@
         return pasaCategoria && pasaModelo;
       });
 
-      // Ordenar: primero todos los que tienen stock, y abajo de todo los SIN STOCK
       filtrados.sort((a, b) => {
         const stockA = a.tieneStock ? 1 : 0;
         const stockB = b.tieneStock ? 1 : 0;
@@ -564,7 +667,6 @@
       }
 
       productosFiltradosActuales.forEach((item, idx) => {
-        // Si estamos en la pestaña Descuentos, seleccionar por defecto la primera variante con descuento
         let indexInicial = 0;
         if (categoriaActual === "DESCUENTOS") {
           const idxDesc = item.variantes.findIndex(v => v.descuento > 0);
@@ -638,7 +740,6 @@
       document.getElementById(`colorTxt_${cardIdx}`).textContent = v.stock > 0 ? `Color: ${v.color}` : `Color: ${v.color} (Sin stock)`;
       document.getElementById(`precioTxt_${cardIdx}`).innerHTML = armarHtmlPrecio(v);
 
-      // Actualizar cartel de Descuento o Sin Stock
       const badge = document.getElementById(`badgeDer_${cardIdx}`);
       if (v.stock <= 0) {
         badge.className = "badge-sinstock";
@@ -652,7 +753,6 @@
         badge.style.display = "none";
       }
 
-      // Actualizar botón según stock
       const btn = document.getElementById(`btnAdd_${cardIdx}`);
       if (v.stock > 0) {
         btn.className = "btn-agregar";
@@ -678,13 +778,12 @@
       const item = productosFiltradosActuales[cardIdx];
       const varIdx = varianteActivaPorCard[cardIdx] || 0;
       const v = item.variantes[varIdx];
-      if (v.stock <= 0) return; // No permite agregar si está sin stock
+      if (v.stock <= 0) return;
 
       const etiquetaPromo = v.descuento > 0 ? ` [Promo -${v.descuento}%]` : "";
       agregarAlPedido(v.sku, `${item.producto} (${item.modelo}) - ${v.color}${etiquetaPromo}`, v.precio);
     }
 
-    // --- FUNCIONES DE LA VISTA AMPLIADA Y CARRUSEL DE 3 FOTOS ---
     function abrirDetalleProducto(cardIdx) {
       const varIdx = varianteActivaPorCard[cardIdx] || 0;
       renderizarModalDetalle(cardIdx, varIdx);
@@ -745,7 +844,6 @@
 
       let htmlCarrusel = `<img src="${fotosModalActuales[indiceFotoModal]}" alt="Foto producto">`;
 
-      // Si tiene más de 1 foto, dibuja las flechas izquierda/derecha y los puntitos
       if (fotosModalActuales.length > 1) {
         htmlCarrusel += `
           <button class="flecha-carrusel flecha-izq" onclick="cambiarFotoModal(-1)">❮</button>
@@ -779,7 +877,6 @@
       }
     }
 
-    // --- FUNCIONES MODAL DE AYUDA (?) ---
     function abrirModalAyuda() {
       document.getElementById("modalAyuda").style.display = "flex";
     }
@@ -787,7 +884,6 @@
       document.getElementById("modalAyuda").style.display = "none";
     }
 
-    // --- FUNCIONES DEL CARRITO ---
     function agregarAlPedido(sku, descripcion, precio) {
       const existente = carrito.find(i => i.sku === sku);
       if (existente) {
@@ -845,7 +941,7 @@
       if (carrito.length > 0) abrirModalCarrito();
     }
 
-function enviarPedidoWhatsApp() {
+    function enviarPedidoWhatsApp() {
       const nombre = document.getElementById("nombreClienteWa").value.trim();
       const localidad = document.getElementById("localidadClienteWa").value.trim();
 
@@ -858,7 +954,6 @@ function enviarPedidoWhatsApp() {
         return;
       }
 
-      // Emojis en código universal para que nunca salgan con el signo "?"
       const emojiCorazonAzul = "\uD83D\uDC99"; // 💙
       const emojiCelular = "\uD83D\uDCF2";     // 📲
 
