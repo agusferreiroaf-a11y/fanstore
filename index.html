@@ -48,13 +48,13 @@
     }
     .btn-ayuda:active { transform: translateY(-50%) scale(0.92); }
 
-    /* FILTROS */
+    /* FILTROS Y BUSCADOR */
     .filtros-box {
       max-width: 1050px; margin: 18px auto 10px; padding: 0 15px;
     }
     .selector-modelo {
       background: var(--card); padding: 14px 16px; border-radius: 14px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 10px;
       display: flex; flex-direction: column; gap: 6px;
     }
     .selector-modelo label { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
@@ -64,6 +64,26 @@
       outline: none; transition: border-color 0.2s;
     }
     .selector-modelo select:focus { border-color: var(--accent); }
+
+    .buscador-box {
+      position: relative; margin-bottom: 12px;
+    }
+    .buscador-box input {
+      width: 100%; padding: 12px 42px 12px 40px; font-size: 15px; font-weight: 500;
+      border: 2px solid #e5e5ea; border-radius: 14px; background: var(--card); color: var(--text);
+      outline: none; box-shadow: 0 2px 10px rgba(0,0,0,0.04); transition: border-color 0.2s;
+    }
+    .buscador-box input:focus { border-color: var(--accent); }
+    .buscador-icono {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      font-size: 15px; pointer-events: none; opacity: 0.65;
+    }
+    .btn-limpiar-busqueda {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: #e5e5ea; color: #4b5563; border: none; width: 24px; height: 24px;
+      border-radius: 50%; font-size: 12px; font-weight: bold; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+    }
 
     .categorias-pills {
       display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none;
@@ -120,7 +140,6 @@
     }
     .foto-container:hover .foto-capa { transform: scale(1.03); }
 
-    /* SPINNER SUTIL SOLO SI LA FOTO TARDA EN DESCARGAR */
     .loader-foto {
       display: none; position: absolute; bottom: 10px; left: 10px; z-index: 9;
       width: 22px; height: 22px; border: 3px solid rgba(255,255,255,0.75);
@@ -136,21 +155,25 @@
     }
     .placeholder-foto span { font-size: 34px; margin-bottom: 6px; }
     
+    /* BARRA SUPERIOR DE ETIQUETAS (EVITA SUPERPOSICIÓN CON MODELOS LARGOS) */
+    .badges-top {
+      position: absolute; top: 8px; left: 8px; right: 8px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+      z-index: 4; pointer-events: none;
+    }
     .badge-modelo {
-      position: absolute; top: 8px; left: 8px;
       background: rgba(29, 29, 31, 0.78); backdrop-filter: blur(4px);
-      color: white; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 20px; z-index: 4;
+      color: white; font-size: 10.5px; font-weight: 600; line-height: 1.25;
+      padding: 4px 8px; border-radius: 12px;
     }
     .badge-descuento {
-      position: absolute; top: 8px; right: 8px;
-      background: var(--discount); color: white;
-      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 20px;
-      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35); z-index: 4;
+      background: var(--discount); color: white; white-space: nowrap; flex-shrink: 0;
+      font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
     }
     .badge-sinstock {
-      position: absolute; top: 8px; right: 8px;
-      background: #4b5563; color: white;
-      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 20px; z-index: 4;
+      background: #4b5563; color: white; white-space: nowrap; flex-shrink: 0;
+      font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 12px;
     }
     .icono-zoom {
       position: absolute; bottom: 8px; right: 8px;
@@ -183,7 +206,7 @@
       height: 2px; background: #ef4444; transform: rotate(-45deg);
     }
 
-    .card-footer { margin-top: 6px; display: flex; flex-direction: column; gap: 8px; }
+    .card-footer { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
     .precio-box { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
     .precio { font-size: 18px; font-weight: 800; color: var(--text); }
     .precio.con-promo { color: var(--discount); }
@@ -337,6 +360,12 @@
       </select>
     </div>
 
+    <div class="buscador-box">
+      <span class="buscador-icono">🔍</span>
+      <input type="text" id="inputBuscador" placeholder="Buscar por nombre de funda o accesorio..." oninput="aplicarFiltros()">
+      <button class="btn-limpiar-busqueda" id="btnLimpiarBusqueda" onclick="limpiarBusqueda()" title="Borrar búsqueda">✖</button>
+    </div>
+
     <div class="categorias-pills" id="contenedorCategorias">
       <button class="pill active" onclick="seleccionarCategoria('TODAS', this)">Todo</button>
       <button class="pill pill-descuento" onclick="seleccionarCategoria('DESCUENTOS', this)">🔥 Descuentos</button>
@@ -377,7 +406,7 @@
       <div class="faq-item">
         <h4><b>¿Cómo comprar?</b></h4>
         <p>
-          1. Arriba de todo, elegí el <b>modelo de tu iPhone</b> para ver únicamente los accesorios compatibles con tu teléfono.<br>
+          1. Arriba de todo, elegí el <b>modelo de tu iPhone</b> o buscá por nombre para ver los accesorios disponibles.<br>
           2. Tocá los <b>circulitos de colores</b> en cada producto para ver los tonos y tocá la foto si querés verla más grande.<br>
           3. Apretá en <b>"➕ Agregar al pedido"</b> en todo lo que te guste.<br>
           4. Cuando termines, tocá la barra de abajo que dice <b>"Ver pedido 💬"</b>, escribí tu nombre y localidad, y tocá <b>"Enviar pedido por WhatsApp"</b> para coordinar la entrega.
@@ -455,7 +484,6 @@
       (item.variantes || []).forEach(v => (v.fotos || []).forEach(precargarUrl));
     }
 
-    // Cambia la imagen con fundido suave (crossfade) manteniendo la anterior visible mientras carga la nueva
     function cambiarImagenSuave(contenedorWrap, loaderEl, nuevaUrl, textoAlt, nombreFallback, esGrande) {
       if (!contenedorWrap) return;
       const reqId = String(Date.now() + Math.random());
@@ -527,6 +555,44 @@
       }
     }
 
+    function normalizarTexto(texto) {
+      return String(texto || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
+    // Detecta cuando un producto tiene "-" o vacío en la columna Color del Excel
+    function esColorSinEspecificar(color) {
+      const c = String(color || "").trim();
+      return c === "" || c === "-" || c === "–" || c === "—";
+    }
+
+    // Agrega compatibilidad automática de iPhone 17 Pro / Pro Max con 18 Pro / Pro Max
+    function obtenerModeloVisible(textoModelo) {
+      let texto = String(textoModelo || "").trim();
+      const tiene17ProMax = /\b17\s*pro\s*max\b/i.test(texto);
+      const tiene18ProMax = /\b18\s*pro\s*max\b/i.test(texto);
+      if (tiene17ProMax && !tiene18ProMax) {
+        texto += " / 18 Pro Max";
+      }
+
+      const tiene17Pro = /\b17\s*pro\b(?!\s*max)/i.test(texto);
+      const tiene18Pro = /\b18\s*pro\b(?!\s*max)/i.test(texto);
+      if (tiene17Pro && !tiene18Pro) {
+        texto += " / 18 Pro";
+      }
+      return texto;
+    }
+
+    function armarDescripcionItem(item, v) {
+      const modeloVis = obtenerModeloVisible(item.modelo);
+      const parteColor = esColorSinEspecificar(v.color) ? "" : ` - ${v.color}`;
+      const etiquetaPromo = v.descuento > 0 ? ` [Promo -${v.descuento}%]` : "";
+      return `${item.producto} (${modeloVis})${parteColor}${etiquetaPromo}`;
+    }
+
     function transformarLinkDrive(url) {
       if (!url) return "";
       const limpia = url.trim();
@@ -573,13 +639,12 @@
       }
     }
 
-    // Usa primero el color elegido desde la paleta del Excel (colorHex) y si no existe usa el diccionario
     function obtenerHexColor(nombreColor, colorHexExcel) {
       if (colorHexExcel && String(colorHexExcel).trim() !== "") {
         return String(colorHexExcel).trim();
       }
 
-      const c = String(nombreColor).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const c = normalizarTexto(nombreColor);
       if (c.includes("transparente") || c.includes("normal")) return "linear-gradient(135deg, #ffffff 45%, #cbd5e1 55%)";
       if (c.includes("negro mate")) return "#27272a";
       if (c.includes("negro") || c.includes("negra")) return "#111111";
@@ -612,8 +677,8 @@
     }
 
     function extraerModelosIndividuales(textoModelo) {
-      const textoOriginal = String(textoModelo).trim();
-      const lowerOriginal = textoOriginal.toLowerCase();
+      const textoExpandido = obtenerModeloVisible(textoModelo);
+      const lowerOriginal = textoExpandido.toLowerCase();
 
       const esOtroAccesorio = lowerOriginal.includes("watch") ||
                               lowerOriginal.includes("correa") ||
@@ -627,10 +692,10 @@
                               lowerOriginal.includes("universal");
 
       if (esOtroAccesorio) {
-        return [textoOriginal.replace(/\s+/g, " ")];
+        return [textoExpandido.replace(/\s+/g, " ")];
       }
 
-      const partes = textoOriginal.split("/");
+      const partes = textoExpandido.split("/");
       const esIphone = lowerOriginal.includes("iphone") || /^\d{1,2}\b/.test(lowerOriginal) || /^x[rs]?\b/i.test(lowerOriginal);
 
       return partes.map(p => {
@@ -737,6 +802,13 @@
       aplicarFiltros();
     }
 
+    function limpiarBusqueda() {
+      const input = document.getElementById("inputBuscador");
+      input.value = "";
+      input.focus();
+      aplicarFiltros();
+    }
+
     function armarHtmlPrecio(variante) {
       if (variante.descuento > 0) {
         return `<span class="precio con-promo">$${variante.precio.toLocaleString('es-AR')}</span> <span class="precio-viejo">$${variante.precioOriginal.toLocaleString('es-AR')}</span>`;
@@ -751,6 +823,12 @@
 
     function aplicarFiltros() {
       const modeloElegido = document.getElementById("selectModelo").value;
+      const inputBusc = document.getElementById("inputBuscador");
+      const textoBusqueda = normalizarTexto(inputBusc ? inputBusc.value : "");
+      const btnLimpiar = document.getElementById("btnLimpiarBusqueda");
+      if (btnLimpiar) btnLimpiar.style.display = textoBusqueda ? "flex" : "none";
+
+      const terminosBusqueda = textoBusqueda ? textoBusqueda.split(/\s+/) : [];
       const grilla = document.getElementById("grillaProductos");
       grilla.innerHTML = "";
       varianteActivaPorCard = {};
@@ -759,11 +837,23 @@
         const modelosDelItem = extraerModelosIndividuales(item.modelo).map(m => m.toLowerCase());
         const pasaModelo = (modeloElegido === "TODOS") || modelosDelItem.includes(modeloElegido);
 
+        let pasaCategoria = true;
         if (categoriaActual === "DESCUENTOS") {
-          return pasaModelo && item.tieneDescuento;
+          pasaCategoria = item.tieneDescuento;
+        } else if (categoriaActual !== "TODAS") {
+          pasaCategoria = (item.categoria === categoriaActual);
         }
-        const pasaCategoria = (categoriaActual === "TODAS") || (item.categoria === categoriaActual);
-        return pasaCategoria && pasaModelo;
+
+        let pasaBusqueda = true;
+        if (terminosBusqueda.length > 0) {
+          const coloresTexto = (item.variantes || [])
+            .map(v => esColorSinEspecificar(v.color) ? "" : v.color)
+            .join(" ");
+          const textoCompleto = normalizarTexto(`${item.producto} ${item.categoria} ${obtenerModeloVisible(item.modelo)} ${coloresTexto}`);
+          pasaBusqueda = terminosBusqueda.every(t => textoCompleto.includes(t));
+        }
+
+        return pasaModelo && pasaCategoria && pasaBusqueda;
       });
 
       // ORDEN: 1) Con stock arriba / Sin stock abajo | 2) Fundas arriba / Otros accesorios abajo | 3) Nuevos ingresos (abajo del Excel) primero
@@ -782,7 +872,7 @@
       productosFiltradosActuales = filtrados;
 
       if (productosFiltradosActuales.length === 0) {
-        grilla.innerHTML = "<div style='grid-column: 1/-1; text-align:center; padding:40px; color:#6e6e73;'>No hay productos en esta sección por el momento 😢</div>";
+        grilla.innerHTML = "<div style='grid-column: 1/-1; text-align:center; padding:40px; color:#6e6e73;'>No encontramos productos con ese filtro o búsqueda 😢</div>";
         return;
       }
 
@@ -795,23 +885,29 @@
         varianteActivaPorCard[idx] = indexInicial;
 
         const primeraVar = item.variantes[indexInicial];
+        const modeloVisible = obtenerModeloVisible(item.modelo);
         const galeriaInicial = (primeraVar.fotos && primeraVar.fotos.length > 0) ? primeraVar.fotos : (item.fotosPrincipales || []);
         const fotoInicial = galeriaInicial[0] || "";
 
+        // Si todas las variantes tienen "-" o vacío, no muestra texto de color ni circulitos
+        const tieneColoresVisibles = item.variantes.some(v => !esColorSinEspecificar(v.color));
+
         const card = document.createElement("div");
         card.className = item.tieneStock ? "card" : "card agotado";
-        // Al apoyar el dedo o el cursor en la tarjeta, precarga en segundo plano las demás fotos de sus colores
         card.addEventListener("mouseenter", () => precargarVariantesItem(item), { once: true });
         card.addEventListener("touchstart", () => precargarVariantesItem(item), { once: true, passive: true });
 
         let htmlSwatches = "";
-        item.variantes.forEach((v, vIdx) => {
-          const bg = obtenerHexColor(v.color, v.colorHex);
-          let clasesSwatch = "swatch";
-          if (vIdx === indexInicial) clasesSwatch += " active";
-          if (v.stock <= 0) clasesSwatch += " swatch-agotado";
-          htmlSwatches += `<div class="${clasesSwatch}" style="background:${bg};" title="${v.color}" onclick="cambiarColorCard(${idx}, ${vIdx})"></div>`;
-        });
+        if (tieneColoresVisibles) {
+          item.variantes.forEach((v, vIdx) => {
+            if (esColorSinEspecificar(v.color)) return;
+            const bg = obtenerHexColor(v.color, v.colorHex);
+            let clasesSwatch = "swatch";
+            if (vIdx === indexInicial) clasesSwatch += " active";
+            if (v.stock <= 0) clasesSwatch += " swatch-agotado";
+            htmlSwatches += `<div class="${clasesSwatch}" style="background:${bg};" title="${v.color}" onclick="cambiarColorCard(${idx}, ${vIdx})"></div>`;
+          });
+        }
 
         let badgeDerecho = "";
         if (primeraVar.stock <= 0) {
@@ -822,14 +918,17 @@
           badgeDerecho = `<span id="badgeDer_${idx}" style="display:none;"></span>`;
         }
 
-        const textoColor = primeraVar.stock > 0 ? `Color: ${primeraVar.color}` : `Color: ${primeraVar.color} (Sin stock)`;
+        const sinColor = esColorSinEspecificar(primeraVar.color);
+        const textoColor = sinColor ? "" : (primeraVar.stock > 0 ? `Color: ${primeraVar.color}` : `Color: ${primeraVar.color} (Sin stock)`);
         const btnTexto = primeraVar.stock > 0 ? "➕ Agregar al pedido" : "🚫 Sin stock";
         const btnClase = primeraVar.stock > 0 ? "btn-agregar" : "btn-agregar btn-agotado";
 
         card.innerHTML = `
           <div class="foto-container" id="fotoBox_${idx}" onclick="abrirDetalleProducto(${idx})">
-            <span class="badge-modelo">${item.modelo}</span>
-            ${badgeDerecho}
+            <div class="badges-top">
+              <span class="badge-modelo">${modeloVisible}</span>
+              ${badgeDerecho}
+            </div>
             <span class="icono-zoom" title="Ampliar foto">🔍</span>
             <div class="loader-foto" id="loaderCard_${idx}"></div>
             <div class="foto-capa-imgs" id="imgWrap_${idx}">
@@ -841,8 +940,8 @@
           <div class="card-body">
             <div>
               <div class="prod-titulo" onclick="abrirDetalleProducto(${idx})">${item.producto}</div>
-              <div class="prod-color-nombre" id="colorTxt_${idx}">${textoColor}</div>
-              <div class="swatches" id="swatches_${idx}">${htmlSwatches}</div>
+              ${tieneColoresVisibles ? `<div class="prod-color-nombre" id="colorTxt_${idx}">${textoColor}</div>` : `<div class="prod-color-nombre" id="colorTxt_${idx}" style="display:none;"></div>`}
+              ${tieneColoresVisibles ? `<div class="swatches" id="swatches_${idx}">${htmlSwatches}</div>` : `<div class="swatches" id="swatches_${idx}" style="display:none;"></div>`}
             </div>
             <div class="card-footer">
               <div class="precio-box" id="precioTxt_${idx}">${armarHtmlPrecio(primeraVar)}</div>
@@ -863,7 +962,15 @@
       const galeria = (v.fotos && v.fotos.length > 0) ? v.fotos : (item.fotosPrincipales || []);
       const fotoUsar = galeria[0] || "";
 
-      document.getElementById(`colorTxt_${cardIdx}`).textContent = v.stock > 0 ? `Color: ${v.color}` : `Color: ${v.color} (Sin stock)`;
+      const colorEl = document.getElementById(`colorTxt_${cardIdx}`);
+      if (esColorSinEspecificar(v.color)) {
+        colorEl.textContent = "";
+        colorEl.style.display = "none";
+      } else {
+        colorEl.style.display = "block";
+        colorEl.textContent = v.stock > 0 ? `Color: ${v.color}` : `Color: ${v.color} (Sin stock)`;
+      }
+
       document.getElementById(`precioTxt_${cardIdx}`).innerHTML = armarHtmlPrecio(v);
 
       const badge = document.getElementById(`badgeDer_${cardIdx}`);
@@ -889,10 +996,11 @@
       }
 
       const contenedorSwatches = document.getElementById(`swatches_${cardIdx}`);
-      const swatches = contenedorSwatches.querySelectorAll(".swatch");
-      swatches.forEach((s, idx) => s.classList.toggle("active", idx === varIdx));
+      if (contenedorSwatches) {
+        const swatches = contenedorSwatches.querySelectorAll(".swatch");
+        swatches.forEach((s, idx) => s.classList.toggle("active", idx === varIdx));
+      }
 
-      // Cambio de foto con fundido suave sin pantalla blanca
       const imgWrap = document.getElementById(`imgWrap_${cardIdx}`);
       const loader = document.getElementById(`loaderCard_${cardIdx}`);
       cambiarImagenSuave(imgWrap, loader, fotoUsar, item.producto, item.producto, false);
@@ -904,14 +1012,13 @@
       const v = item.variantes[varIdx];
       if (v.stock <= 0) return;
 
-      const etiquetaPromo = v.descuento > 0 ? ` [Promo -${v.descuento}%]` : "";
-      agregarAlPedido(v.sku, `${item.producto} (${item.modelo}) - ${v.color}${etiquetaPromo}`, v.precio);
+      agregarAlPedido(v.sku, armarDescripcionItem(item, v), v.precio);
     }
 
     function abrirDetalleProducto(cardIdx) {
       const item = productosFiltradosActuales[cardIdx];
-      precargarVariantesItem(item); // Precarga todas las fotos de este producto y sus colores al instante
-      document.getElementById("detalleImgWrap").innerHTML = ""; // Limpia foto de otro producto anterior
+      precargarVariantesItem(item);
+      document.getElementById("detalleImgWrap").innerHTML = "";
 
       const varIdx = varianteActivaPorCard[cardIdx] || 0;
       renderizarModalDetalle(cardIdx, varIdx);
@@ -930,31 +1037,47 @@
 
       actualizarVistaFotoCarrusel();
 
-      document.getElementById("detalleModelo").textContent = item.modelo;
+      document.getElementById("detalleModelo").textContent = obtenerModeloVisible(item.modelo);
       document.getElementById("detalleTitulo").textContent = item.producto;
-      document.getElementById("detalleColor").textContent = v.stock > 0 ? `Color seleccionado: ${v.color}` : `Color seleccionado: ${v.color} (Sin stock)`;
+
+      const detalleColorEl = document.getElementById("detalleColor");
+      const contSwatches = document.getElementById("detalleSwatches");
+      const tieneColoresVisibles = item.variantes.some(vari => !esColorSinEspecificar(vari.color));
+
+      if (esColorSinEspecificar(v.color)) {
+        detalleColorEl.style.display = "none";
+        detalleColorEl.textContent = "";
+      } else {
+        detalleColorEl.style.display = "block";
+        detalleColorEl.textContent = v.stock > 0 ? `Color seleccionado: ${v.color}` : `Color seleccionado: ${v.color} (Sin stock)`;
+      }
+
       document.getElementById("detallePrecioBox").innerHTML = armarHtmlPrecio(v);
 
-      const contSwatches = document.getElementById("detalleSwatches");
       contSwatches.innerHTML = "";
-      item.variantes.forEach((variante, idx) => {
-        const sw = document.createElement("div");
-        let clases = idx === varIdx ? "swatch active" : "swatch";
-        if (variante.stock <= 0) clases += " swatch-agotado";
-        sw.className = clases;
-        sw.style.background = obtenerHexColor(variante.color, variante.colorHex);
-        sw.title = variante.color;
-        sw.onclick = () => renderizarModalDetalle(cardIdx, idx);
-        contSwatches.appendChild(sw);
-      });
+      if (tieneColoresVisibles) {
+        contSwatches.style.display = "flex";
+        item.variantes.forEach((variante, idx) => {
+          if (esColorSinEspecificar(variante.color)) return;
+          const sw = document.createElement("div");
+          let clases = idx === varIdx ? "swatch active" : "swatch";
+          if (variante.stock <= 0) clases += " swatch-agotado";
+          sw.className = clases;
+          sw.style.background = obtenerHexColor(variante.color, variante.colorHex);
+          sw.title = variante.color;
+          sw.onclick = () => renderizarModalDetalle(cardIdx, idx);
+          contSwatches.appendChild(sw);
+        });
+      } else {
+        contSwatches.style.display = "none";
+      }
 
       const btnAgregar = document.getElementById("detalleBtnAgregar");
       if (v.stock > 0) {
         btnAgregar.className = "btn-agregar-grande";
         btnAgregar.textContent = "➕ Agregar al pedido";
         btnAgregar.onclick = () => {
-          const etiquetaPromo = v.descuento > 0 ? ` [Promo -${v.descuento}%]` : "";
-          agregarAlPedido(v.sku, `${item.producto} (${item.modelo}) - ${v.color}${etiquetaPromo}`, v.precio);
+          agregarAlPedido(v.sku, armarDescripcionItem(item, v), v.precio);
           cerrarDetalleProducto();
         };
       } else {
@@ -996,7 +1119,6 @@
       actualizarVistaFotoCarrusel();
     }
 
-    // Permite deslizar las fotos con el dedo en celulares dentro del zoom
     function configurarSwipeModal() {
       const box = document.getElementById("detalleFotoBox");
       if (!box) return;
