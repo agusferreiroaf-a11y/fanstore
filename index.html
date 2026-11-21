@@ -106,10 +106,30 @@
       display: flex; align-items: center; justify-content: center;
       position: relative; overflow: hidden; cursor: pointer;
     }
-    .foto-container img {
-      width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s;
+
+    /* CAPA DE IMÁGENES PARA TRANSICIÓN SUAVE SIN PANTALLA BLANCA */
+    .foto-capa-imgs {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
     }
-    .foto-container:hover img { transform: scale(1.03); }
+    .foto-capa {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover;
+      transition: opacity 0.28s ease, transform 0.25s ease;
+      will-change: opacity;
+    }
+    .foto-container:hover .foto-capa { transform: scale(1.03); }
+
+    /* SPINNER SUTIL SOLO SI LA FOTO TARDA EN DESCARGAR */
+    .loader-foto {
+      display: none; position: absolute; bottom: 10px; left: 10px; z-index: 9;
+      width: 22px; height: 22px; border: 3px solid rgba(255,255,255,0.75);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: girarFoto 0.7s linear infinite;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+    @keyframes girarFoto { to { transform: rotate(360deg); } }
+
     .placeholder-foto {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #b0b0b8; font-weight: 700; font-size: 13px; text-align: center; padding: 15px;
@@ -119,25 +139,25 @@
     .badge-modelo {
       position: absolute; top: 8px; left: 8px;
       background: rgba(29, 29, 31, 0.78); backdrop-filter: blur(4px);
-      color: white; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 20px; z-index: 2;
+      color: white; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 20px; z-index: 4;
     }
     .badge-descuento {
       position: absolute; top: 8px; right: 8px;
       background: var(--discount); color: white;
       font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 20px;
-      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35); z-index: 2;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35); z-index: 4;
     }
     .badge-sinstock {
       position: absolute; top: 8px; right: 8px;
       background: #4b5563; color: white;
-      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 20px; z-index: 2;
+      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 20px; z-index: 4;
     }
     .icono-zoom {
       position: absolute; bottom: 8px; right: 8px;
       background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(4px);
       color: var(--text); font-size: 12px; width: 28px; height: 28px;
       border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.12); z-index: 2;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12); z-index: 4;
     }
 
     .card-body { padding: 12px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
@@ -195,7 +215,7 @@
       to { transform: scale(1); opacity: 1; }
     }
     .btn-cerrar-detalle {
-      position: absolute; top: 12px; right: 12px; z-index: 10;
+      position: absolute; top: 12px; right: 12px; z-index: 15;
       width: 34px; height: 34px; border-radius: 50%; border: none;
       background: rgba(255,255,255,0.9); color: #1d1d1f; font-size: 18px; font-weight: bold;
       cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.15);
@@ -204,14 +224,14 @@
     .detalle-foto-box {
       width: 100%; aspect-ratio: 1 / 1; background: #f0f0f5;
       display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+      touch-action: pan-y;
     }
-    .detalle-foto-box img { width: 100%; height: 100%; object-fit: cover; }
     
     .flecha-carrusel {
       position: absolute; top: 50%; transform: translateY(-50%);
       width: 38px; height: 38px; border-radius: 50%; border: none;
       background: rgba(255,255,255,0.88); color: #1d1d1f;
-      font-size: 20px; font-weight: bold; cursor: pointer; z-index: 8;
+      font-size: 20px; font-weight: bold; cursor: pointer; z-index: 10;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 2px 10px rgba(0,0,0,0.2);
     }
@@ -219,13 +239,14 @@
     .flecha-der { right: 10px; }
     .dots-carrusel {
       position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 6px; z-index: 8; background: rgba(0,0,0,0.35);
+      display: flex; gap: 6px; z-index: 10; background: rgba(0,0,0,0.35);
       padding: 5px 10px; border-radius: 20px;
     }
     .dot-carrusel {
       width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.5); cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
     }
-    .dot-carrusel.active { background: #ffffff; transform: scale(1.2); }
+    .dot-carrusel.active { background: #ffffff; transform: scale(1.25); }
 
     .detalle-info { padding: 18px 20px 22px; overflow-y: auto; }
     .detalle-modelo {
@@ -325,11 +346,15 @@
   <div id="estadoCarga" class="estado-carga">Cargando catálogo de FanStore... ⏳</div>
   <div class="catalogo-grid" id="grillaProductos"></div>
 
-  <!-- MODAL DE VISTA AMPLIADA DE PRODUCTO (CON CARRUSEL DE FOTOS) -->
+  <!-- MODAL DE VISTA AMPLIADA DE PRODUCTO (CON CARRUSEL SUAVE) -->
   <div class="modal-producto-fondo" id="modalDetalle" onclick="cerrarDetalleSiFondo(event)">
     <div class="modal-producto-caja">
       <button class="btn-cerrar-detalle" onclick="cerrarDetalleProducto()">✖</button>
-      <div class="detalle-foto-box" id="detalleFotoBox"></div>
+      <div class="detalle-foto-box" id="detalleFotoBox">
+        <div class="foto-capa-imgs" id="detalleImgWrap"></div>
+        <div class="loader-foto" id="detalleLoader"></div>
+        <div id="detalleControlesCarrusel"></div>
+      </div>
       <div class="detalle-info">
         <span class="detalle-modelo" id="detalleModelo"></span>
         <div class="detalle-titulo" id="detalleTitulo"></div>
@@ -411,6 +436,96 @@
 
     let fotosModalActuales = [];
     let indiceFotoModal = 0;
+    let nombreProductoModalActual = "";
+    let touchStartX = 0;
+
+    // CACHÉ Y PRECARGA PARA ELIMINAR LA PANTALLA BLANCA
+    const imagenesPrecargadas = new Set();
+
+    function precargarUrl(url) {
+      if (!url || imagenesPrecargadas.has(url)) return;
+      const img = new Image();
+      img.onload = () => imagenesPrecargadas.add(url);
+      img.src = url;
+    }
+
+    function precargarVariantesItem(item) {
+      if (!item) return;
+      (item.fotosPrincipales || []).forEach(precargarUrl);
+      (item.variantes || []).forEach(v => (v.fotos || []).forEach(precargarUrl));
+    }
+
+    // Cambia la imagen con fundido suave (crossfade) manteniendo la anterior visible mientras carga la nueva
+    function cambiarImagenSuave(contenedorWrap, loaderEl, nuevaUrl, textoAlt, nombreFallback, esGrande) {
+      if (!contenedorWrap) return;
+      const reqId = String(Date.now() + Math.random());
+      contenedorWrap.dataset.reqId = reqId;
+
+      if (!nuevaUrl) {
+        if (loaderEl) loaderEl.style.display = "none";
+        contenedorWrap.innerHTML = esGrande
+          ? `<div class="placeholder-foto" style="font-size:16px;"><span style="font-size:52px;">📱</span>${nombreFallback || "FanStore"}</div>`
+          : `<div class="placeholder-foto"><span>📱</span>${nombreFallback || "FanStore"}</div>`;
+        return;
+      }
+
+      const imgsActuales = contenedorWrap.querySelectorAll("img.foto-capa");
+      const ultimaImg = imgsActuales[imgsActuales.length - 1];
+      if (ultimaImg && ultimaImg.dataset.src === nuevaUrl) {
+        if (loaderEl) loaderEl.style.display = "none";
+        return;
+      }
+
+      const mostrarNueva = () => {
+        if (contenedorWrap.dataset.reqId !== reqId) return;
+        if (loaderEl) loaderEl.style.display = "none";
+
+        const nuevaImg = document.createElement("img");
+        nuevaImg.src = nuevaUrl;
+        nuevaImg.dataset.src = nuevaUrl;
+        nuevaImg.alt = textoAlt || "FanStore";
+        nuevaImg.className = "foto-capa";
+        nuevaImg.style.opacity = "0";
+        contenedorWrap.appendChild(nuevaImg);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            nuevaImg.style.opacity = "1";
+          });
+        });
+
+        setTimeout(() => {
+          if (contenedorWrap.dataset.reqId !== reqId) return;
+          Array.from(contenedorWrap.children).forEach(hijo => {
+            if (hijo !== nuevaImg) hijo.remove();
+          });
+        }, 300);
+      };
+
+      if (imagenesPrecargadas.has(nuevaUrl)) {
+        mostrarNueva();
+      } else {
+        const timerLoader = setTimeout(() => {
+          if (contenedorWrap.dataset.reqId === reqId && loaderEl) {
+            loaderEl.style.display = "block";
+          }
+        }, 120);
+
+        const pre = new Image();
+        pre.onload = () => {
+          clearTimeout(timerLoader);
+          imagenesPrecargadas.add(nuevaUrl);
+          mostrarNueva();
+        };
+        pre.onerror = () => {
+          clearTimeout(timerLoader);
+          if (contenedorWrap.dataset.reqId === reqId && loaderEl) {
+            loaderEl.style.display = "none";
+          }
+        };
+        pre.src = nuevaUrl;
+      }
+    }
 
     function transformarLinkDrive(url) {
       if (!url) return "";
@@ -422,14 +537,12 @@
       return limpia;
     }
 
-    // Coloca el logo en la página y genera el ícono cuadrado para la pestaña de Chrome
     function aplicarFaviconEnPestana(urlImagen) {
       const link1 = document.getElementById("faviconLogo");
       const link2 = document.getElementById("shortcutFaviconLogo");
       if (link1) link1.href = urlImagen;
       if (link2) link2.href = urlImagen;
 
-      // Adaptar el logo rectangular a un lienzo cuadrado de 64x64 para que Chrome no lo aplaste
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = function() {
@@ -447,9 +560,7 @@
           const dataUrl = canvas.toDataURL("image/png");
           if (link1) link1.href = dataUrl;
           if (link2) link2.href = dataUrl;
-        } catch (e) {
-          // Si es un link externo sin permisos de canvas, mantiene la imagen directa
-        }
+        } catch (e) {}
       };
       img.src = urlImagen;
     }
@@ -462,10 +573,13 @@
       }
     }
 
-    // DICCIONARIO EXACTO DE COLORES PARA LAS FUNDAS
-    function obtenerHexColor(nombreColor) {
+    // Usa primero el color elegido desde la paleta del Excel (colorHex) y si no existe usa el diccionario
+    function obtenerHexColor(nombreColor, colorHexExcel) {
+      if (colorHexExcel && String(colorHexExcel).trim() !== "") {
+        return String(colorHexExcel).trim();
+      }
+
       const c = String(nombreColor).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-      
       if (c.includes("transparente") || c.includes("normal")) return "linear-gradient(135deg, #ffffff 45%, #cbd5e1 55%)";
       if (c.includes("negro mate")) return "#27272a";
       if (c.includes("negro") || c.includes("negra")) return "#111111";
@@ -528,7 +642,6 @@
       });
     }
 
-    // Ordena del iPhone más nuevo (17 Pro Max) al más viejo, y Watch/accesorios al final
     function obtenerPesoModelo(nombreModelo) {
       const m = nombreModelo.toLowerCase().trim();
       const esIphone = m.includes("iphone") && !m.includes("watch") && !m.includes("mm");
@@ -575,15 +688,9 @@
         const pesoA = obtenerPesoModelo(a);
         const pesoB = obtenerPesoModelo(b);
 
-        if (pesoB.grupo !== pesoA.grupo) {
-          return pesoB.grupo - pesoA.grupo;
-        }
-        if (pesoB.generacion !== pesoA.generacion) {
-          return pesoB.generacion - pesoA.generacion;
-        }
-        if (pesoB.variante !== pesoA.variante) {
-          return pesoB.variante - pesoA.variante;
-        }
+        if (pesoB.grupo !== pesoA.grupo) return pesoB.grupo - pesoA.grupo;
+        if (pesoB.generacion !== pesoA.generacion) return pesoB.generacion - pesoA.generacion;
+        if (pesoB.variante !== pesoA.variante) return pesoB.variante - pesoA.variante;
         return a.localeCompare(b, undefined, { numeric: true });
       });
 
@@ -598,6 +705,7 @@
 
     async function iniciarCatalogo() {
       configurarLogo();
+      configurarSwipeModal();
       try {
         const res = await fetch(URL_SCRIPT + "?modo=catalogo");
         catalogoCompleto = await res.json();
@@ -636,6 +744,11 @@
       return `<span class="precio">$${variante.precio.toLocaleString('es-AR')}</span>`;
     }
 
+    function esCategoriaFunda(categoria) {
+      const cat = String(categoria || "").toLowerCase();
+      return cat.includes("funda") || cat.includes("case");
+    }
+
     function aplicarFiltros() {
       const modeloElegido = document.getElementById("selectModelo").value;
       const grilla = document.getElementById("grillaProductos");
@@ -653,10 +766,17 @@
         return pasaCategoria && pasaModelo;
       });
 
+      // ORDEN: 1) Con stock arriba / Sin stock abajo | 2) Fundas arriba / Otros accesorios abajo | 3) Nuevos ingresos (abajo del Excel) primero
       filtrados.sort((a, b) => {
         const stockA = a.tieneStock ? 1 : 0;
         const stockB = b.tieneStock ? 1 : 0;
-        return stockB - stockA;
+        if (stockB !== stockA) return stockB - stockA;
+
+        const fundaA = esCategoriaFunda(a.categoria) ? 1 : 0;
+        const fundaB = esCategoriaFunda(b.categoria) ? 1 : 0;
+        if (fundaB !== fundaA) return fundaB - fundaA;
+
+        return (b.ultimaFila || 0) - (a.ultimaFila || 0);
       });
 
       productosFiltradosActuales = filtrados;
@@ -680,10 +800,13 @@
 
         const card = document.createElement("div");
         card.className = item.tieneStock ? "card" : "card agotado";
+        // Al apoyar el dedo o el cursor en la tarjeta, precarga en segundo plano las demás fotos de sus colores
+        card.addEventListener("mouseenter", () => precargarVariantesItem(item), { once: true });
+        card.addEventListener("touchstart", () => precargarVariantesItem(item), { once: true, passive: true });
 
         let htmlSwatches = "";
         item.variantes.forEach((v, vIdx) => {
-          const bg = obtenerHexColor(v.color);
+          const bg = obtenerHexColor(v.color, v.colorHex);
           let clasesSwatch = "swatch";
           if (vIdx === indexInicial) clasesSwatch += " active";
           if (v.stock <= 0) clasesSwatch += " swatch-agotado";
@@ -708,9 +831,12 @@
             <span class="badge-modelo">${item.modelo}</span>
             ${badgeDerecho}
             <span class="icono-zoom" title="Ampliar foto">🔍</span>
-            ${fotoInicial 
-              ? `<img src="${fotoInicial}" id="imgCard_${idx}" alt="${item.producto}">` 
-              : `<div class="placeholder-foto"><span>📱</span>${item.producto}</div>`}
+            <div class="loader-foto" id="loaderCard_${idx}"></div>
+            <div class="foto-capa-imgs" id="imgWrap_${idx}">
+              ${fotoInicial 
+                ? `<img src="${fotoInicial}" data-src="${fotoInicial}" class="foto-capa" alt="${item.producto}" onload="imagenesPrecargadas.add('${fotoInicial}')">` 
+                : `<div class="placeholder-foto"><span>📱</span>${item.producto}</div>`}
+            </div>
           </div>
           <div class="card-body">
             <div>
@@ -766,12 +892,10 @@
       const swatches = contenedorSwatches.querySelectorAll(".swatch");
       swatches.forEach((s, idx) => s.classList.toggle("active", idx === varIdx));
 
-      if (fotoUsar) {
-        const imgExistente = document.getElementById(`imgCard_${cardIdx}`);
-        if (imgExistente) {
-          imgExistente.src = fotoUsar;
-        }
-      }
+      // Cambio de foto con fundido suave sin pantalla blanca
+      const imgWrap = document.getElementById(`imgWrap_${cardIdx}`);
+      const loader = document.getElementById(`loaderCard_${cardIdx}`);
+      cambiarImagenSuave(imgWrap, loader, fotoUsar, item.producto, item.producto, false);
     }
 
     function agregarDesdeCard(cardIdx) {
@@ -785,6 +909,10 @@
     }
 
     function abrirDetalleProducto(cardIdx) {
+      const item = productosFiltradosActuales[cardIdx];
+      precargarVariantesItem(item); // Precarga todas las fotos de este producto y sus colores al instante
+      document.getElementById("detalleImgWrap").innerHTML = ""; // Limpia foto de otro producto anterior
+
       const varIdx = varianteActivaPorCard[cardIdx] || 0;
       renderizarModalDetalle(cardIdx, varIdx);
       document.getElementById("modalDetalle").style.display = "flex";
@@ -798,8 +926,9 @@
       const v = item.variantes[varIdx];
       fotosModalActuales = (v.fotos && v.fotos.length > 0) ? v.fotos : (item.fotosPrincipales || []);
       indiceFotoModal = 0;
+      nombreProductoModalActual = item.producto;
 
-      actualizarVistaFotoCarrusel(item.producto);
+      actualizarVistaFotoCarrusel();
 
       document.getElementById("detalleModelo").textContent = item.modelo;
       document.getElementById("detalleTitulo").textContent = item.producto;
@@ -813,7 +942,7 @@
         let clases = idx === varIdx ? "swatch active" : "swatch";
         if (variante.stock <= 0) clases += " swatch-agotado";
         sw.className = clases;
-        sw.style.background = obtenerHexColor(variante.color);
+        sw.style.background = obtenerHexColor(variante.color, variante.colorHex);
         sw.title = variante.color;
         sw.onclick = () => renderizarModalDetalle(cardIdx, idx);
         contSwatches.appendChild(sw);
@@ -835,25 +964,25 @@
       }
     }
 
-    function actualizarVistaFotoCarrusel(nombreProd) {
-      const fotoBox = document.getElementById("detalleFotoBox");
-      if (fotosModalActuales.length === 0) {
-        fotoBox.innerHTML = `<div class="placeholder-foto" style="font-size:16px;"><span style="font-size:52px;">📱</span>${nombreProd || "FanStore"}</div>`;
-        return;
-      }
+    function actualizarVistaFotoCarrusel() {
+      const imgWrap = document.getElementById("detalleImgWrap");
+      const loader = document.getElementById("detalleLoader");
+      const controles = document.getElementById("detalleControlesCarrusel");
 
-      let htmlCarrusel = `<img src="${fotosModalActuales[indiceFotoModal]}" alt="Foto producto">`;
+      const fotoUrl = fotosModalActuales[indiceFotoModal] || "";
+      cambiarImagenSuave(imgWrap, loader, fotoUrl, nombreProductoModalActual, nombreProductoModalActual, true);
 
       if (fotosModalActuales.length > 1) {
-        htmlCarrusel += `
+        controles.innerHTML = `
           <button class="flecha-carrusel flecha-izq" onclick="cambiarFotoModal(-1)">❮</button>
           <button class="flecha-carrusel flecha-der" onclick="cambiarFotoModal(1)">❯</button>
           <div class="dots-carrusel">
             ${fotosModalActuales.map((_, i) => `<div class="dot-carrusel ${i === indiceFotoModal ? 'active' : ''}" onclick="irAFotoModal(${i})"></div>`).join('')}
           </div>
         `;
+      } else {
+        controles.innerHTML = "";
       }
-      fotoBox.innerHTML = htmlCarrusel;
     }
 
     function cambiarFotoModal(direccion) {
@@ -865,6 +994,21 @@
     function irAFotoModal(index) {
       indiceFotoModal = index;
       actualizarVistaFotoCarrusel();
+    }
+
+    // Permite deslizar las fotos con el dedo en celulares dentro del zoom
+    function configurarSwipeModal() {
+      const box = document.getElementById("detalleFotoBox");
+      if (!box) return;
+      box.addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      box.addEventListener("touchend", (e) => {
+        const diff = touchStartX - e.changedTouches[0].screenX;
+        if (Math.abs(diff) > 40) {
+          cambiarFotoModal(diff > 0 ? 1 : -1);
+        }
+      }, { passive: true });
     }
 
     function cerrarDetalleProducto() {
