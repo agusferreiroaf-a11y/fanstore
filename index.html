@@ -6,6 +6,8 @@
   <title>FanStore | Catálogo Oficial</title>
   <link rel="icon" id="faviconLogo" type="image/png" href="">
   <link rel="shortcut icon" id="shortcutFaviconLogo" type="image/png" href="">
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://lh3.googleusercontent.com">
   <meta property="og:title" content="FanStore - Catálogo en Tiempo Real">
   <meta property="og:description" content="Elegí el modelo de tu iPhone, mirá los colores disponibles y armá tu pedido online.">
   <style>
@@ -110,6 +112,26 @@
       .catalogo-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     }
 
+    /* SKELETONS DE CARGA (ESTILO APP MODERNA) */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .shimmer-bg {
+      background: linear-gradient(90deg, #ececf1 25%, #f6f6fa 50%, #ececf1 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite linear;
+    }
+    .skeleton-card {
+      background: var(--card); border-radius: 16px; overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04); display: flex; flex-direction: column;
+    }
+    .skeleton-img { width: 100%; aspect-ratio: 1 / 1; }
+    .skeleton-body { padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+    .skeleton-line { height: 14px; border-radius: 7px; width: 85%; }
+    .skeleton-line.short { width: 50%; height: 11px; }
+    .skeleton-btn { height: 36px; border-radius: 10px; width: 100%; margin-top: 4px; }
+
     .card {
       background: var(--card); border-radius: 16px; overflow: hidden;
       box-shadow: 0 4px 14px rgba(0,0,0,0.05); display: flex; flex-direction: column;
@@ -122,12 +144,12 @@
     }
 
     .foto-container {
-      width: 100%; aspect-ratio: 1 / 1; background: #f0f0f5;
+      width: 100%; aspect-ratio: 1 / 1; background: #ececf1;
       display: flex; align-items: center; justify-content: center;
       position: relative; overflow: hidden; cursor: pointer;
     }
 
-    /* CAPA DE IMÁGENES PARA TRANSICIÓN SUAVE SIN PANTALLA BLANCA */
+    /* CAPA DE IMÁGENES CON APARICIÓN SUAVE (SIN BARRIDO DE ARRIBA A ABAJO) */
     .foto-capa-imgs {
       position: absolute; inset: 0; width: 100%; height: 100%;
       display: flex; align-items: center; justify-content: center;
@@ -135,8 +157,11 @@
     .foto-capa {
       position: absolute; inset: 0; width: 100%; height: 100%;
       object-fit: cover;
-      transition: opacity 0.28s ease, transform 0.25s ease;
+      transition: opacity 0.26s ease, transform 0.25s ease;
       will-change: opacity;
+    }
+    .foto-capa.cargando-init {
+      opacity: 0;
     }
     .foto-container:hover .foto-capa { transform: scale(1.03); }
 
@@ -155,7 +180,6 @@
     }
     .placeholder-foto span { font-size: 34px; margin-bottom: 6px; }
     
-    /* BARRA SUPERIOR DE ETIQUETAS (EVITA SUPERPOSICIÓN CON MODELOS LARGOS) */
     .badges-top {
       position: absolute; top: 8px; left: 8px; right: 8px;
       display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
@@ -220,6 +244,15 @@
     .btn-agregar:active { transform: scale(0.98); }
     .btn-agregar.btn-agotado {
       background: #d1d5db; color: #4b5563; cursor: not-allowed;
+    }
+
+    /* BOTÓN CARGAR MÁS (SOLO SE VE MIENTRAS QUEDAN PRODUCTOS POR BAJAR) */
+    .zona-cargar-mas {
+      max-width: 1050px; margin: 18px auto 0; padding: 0 15px; text-align: center;
+    }
+    .btn-cargar-mas {
+      background: #e8e8ed; color: var(--text); border: none; padding: 11px 24px;
+      border-radius: 22px; font-size: 14px; font-weight: 700; cursor: pointer;
     }
 
     /* MODAL DE PRODUCTO AMPLIADO CON CARRUSEL DE FOTOS */
@@ -339,7 +372,7 @@
       padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 800;
       margin-top: 15px; cursor: pointer;
     }
-    .estado-carga { text-align: center; padding: 50px 20px; color: var(--muted); font-weight: 600; }
+    .estado-error { text-align: center; padding: 40px 20px; color: var(--muted); font-weight: 600; display: none; }
   </style>
 </head>
 <body>
@@ -372,8 +405,11 @@
     </div>
   </div>
 
-  <div id="estadoCarga" class="estado-carga">Cargando catálogo de FanStore... ⏳</div>
+  <div id="estadoError" class="estado-error"></div>
   <div class="catalogo-grid" id="grillaProductos"></div>
+  <div class="zona-cargar-mas" id="zonaCargarMas" style="display:none;">
+    <button class="btn-cargar-mas" onclick="cargarSiguienteLote()">Ver más productos</button>
+  </div>
 
   <!-- MODAL DE VISTA AMPLIADA DE PRODUCTO (CON CARRUSEL SUAVE) -->
   <div class="modal-producto-fondo" id="modalDetalle" onclick="cerrarDetalleSiFondo(event)">
@@ -457,8 +493,13 @@
     const TELEFONO_WHATSAPP = "5491126117486"; // Ejemplo: 5491123456789
     const URL_LOGO = "https://drive.google.com/file/d/15JyUrulxGD6hi63F8PeFWpSxtxDP7cIi/view?usp=drive_link"; // Pegá acá el link de tu logo PNG o "logo.png"
 
+    const CACHE_KEY = "fanstore_catalogo_cache_v2";
+    const TAMANO_LOTE = 16; // Muestra primero las 16 fundas de arriba y carga el resto al bajar
+
     let catalogoCompleto = [];
     let productosFiltradosActuales = [];
+    let cantidadMostrada = 0;
+    let observerScroll = null;
     let varianteActivaPorCard = {};
     let categoriaActual = "TODAS";
     let carrito = [];
@@ -468,34 +509,67 @@
     let nombreProductoModalActual = "";
     let touchStartX = 0;
 
-    // CACHÉ Y PRECARGA PARA ELIMINAR LA PANTALLA BLANCA
+    // CACHÉ DE IMÁGENES EN MEMORIA
     const imagenesPrecargadas = new Set();
 
-    function precargarUrl(url) {
-      if (!url || imagenesPrecargadas.has(url)) return;
+    // Redimensiona automáticamente fotos de Google Drive para que carguen 10x más rápido
+    function optimizarUrlFoto(url, ancho) {
+      if (!url) return "";
+      const limpia = String(url).trim();
+      if (limpia.includes("lh3.googleusercontent.com/d/")) {
+        const base = limpia.replace(/=[ws]\d+.*$/i, "");
+        return `${base}=w${ancho}`;
+      }
+      return limpia;
+    }
+
+    function precargarUrl(url, ancho) {
+      const urlOpt = optimizarUrlFoto(url, ancho);
+      if (!urlOpt || imagenesPrecargadas.has(urlOpt)) return;
       const img = new Image();
-      img.onload = () => imagenesPrecargadas.add(url);
-      img.src = url;
+      img.onload = () => imagenesPrecargadas.add(urlOpt);
+      img.src = urlOpt;
     }
 
-    function precargarVariantesItem(item) {
+    function precargarVariantesItem(item, ancho) {
       if (!item) return;
-      (item.fotosPrincipales || []).forEach(precargarUrl);
-      (item.variantes || []).forEach(v => (v.fotos || []).forEach(precargarUrl));
+      (item.fotosPrincipales || []).forEach(u => precargarUrl(u, ancho));
+      (item.variantes || []).forEach(v => (v.fotos || []).forEach(u => precargarUrl(u, ancho)));
     }
 
-    function cambiarImagenSuave(contenedorWrap, loaderEl, nuevaUrl, textoAlt, nombreFallback, esGrande) {
+    // Muestra tarjetas grises animadas mientras llega el catálogo en la primera visita
+    function mostrarSkeletons() {
+      const grilla = document.getElementById("grillaProductos");
+      let html = "";
+      for (let i = 0; i < 8; i++) {
+        html += `
+          <div class="skeleton-card">
+            <div class="skeleton-img shimmer-bg"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line shimmer-bg"></div>
+              <div class="skeleton-line short shimmer-bg"></div>
+              <div class="skeleton-btn shimmer-bg"></div>
+            </div>
+          </div>
+        `;
+      }
+      grilla.innerHTML = html;
+    }
+
+    function cambiarImagenSuave(contenedorWrap, loaderEl, urlOriginal, textoAlt, nombreFallback, esGrande) {
       if (!contenedorWrap) return;
       const reqId = String(Date.now() + Math.random());
       contenedorWrap.dataset.reqId = reqId;
 
-      if (!nuevaUrl) {
+      if (!urlOriginal) {
         if (loaderEl) loaderEl.style.display = "none";
         contenedorWrap.innerHTML = esGrande
           ? `<div class="placeholder-foto" style="font-size:16px;"><span style="font-size:52px;">📱</span>${nombreFallback || "FanStore"}</div>`
           : `<div class="placeholder-foto"><span>📱</span>${nombreFallback || "FanStore"}</div>`;
         return;
       }
+
+      const nuevaUrl = optimizarUrlFoto(urlOriginal, esGrande ? 1000 : 450);
 
       const imgsActuales = contenedorWrap.querySelectorAll("img.foto-capa");
       const ultimaImg = imgsActuales[imgsActuales.length - 1];
@@ -504,13 +578,13 @@
         return;
       }
 
-      const mostrarNueva = () => {
+      const mostrarNueva = (srcFinal) => {
         if (contenedorWrap.dataset.reqId !== reqId) return;
         if (loaderEl) loaderEl.style.display = "none";
 
         const nuevaImg = document.createElement("img");
-        nuevaImg.src = nuevaUrl;
-        nuevaImg.dataset.src = nuevaUrl;
+        nuevaImg.src = srcFinal;
+        nuevaImg.dataset.src = srcFinal;
         nuevaImg.alt = textoAlt || "FanStore";
         nuevaImg.className = "foto-capa";
         nuevaImg.style.opacity = "0";
@@ -527,11 +601,11 @@
           Array.from(contenedorWrap.children).forEach(hijo => {
             if (hijo !== nuevaImg) hijo.remove();
           });
-        }, 300);
+        }, 280);
       };
 
       if (imagenesPrecargadas.has(nuevaUrl)) {
-        mostrarNueva();
+        mostrarNueva(nuevaUrl);
       } else {
         const timerLoader = setTimeout(() => {
           if (contenedorWrap.dataset.reqId === reqId && loaderEl) {
@@ -543,11 +617,14 @@
         pre.onload = () => {
           clearTimeout(timerLoader);
           imagenesPrecargadas.add(nuevaUrl);
-          mostrarNueva();
+          mostrarNueva(nuevaUrl);
         };
         pre.onerror = () => {
           clearTimeout(timerLoader);
-          if (contenedorWrap.dataset.reqId === reqId && loaderEl) {
+          // Respaldo con la URL original si el parámetro de tamaño fallara
+          if (nuevaUrl !== urlOriginal) {
+            mostrarNueva(urlOriginal);
+          } else if (contenedorWrap.dataset.reqId === reqId && loaderEl) {
             loaderEl.style.display = "none";
           }
         };
@@ -563,26 +640,20 @@
         .trim();
     }
 
-    // Detecta cuando un producto tiene "-" o vacío en la columna Color del Excel
     function esColorSinEspecificar(color) {
       const c = String(color || "").trim();
       return c === "" || c === "-" || c === "–" || c === "—";
     }
 
-    // Agrega compatibilidad automática de iPhone 17 Pro / Pro Max con 18 Pro / Pro Max
     function obtenerModeloVisible(textoModelo) {
       let texto = String(textoModelo || "").trim();
       const tiene17ProMax = /\b17\s*pro\s*max\b/i.test(texto);
       const tiene18ProMax = /\b18\s*pro\s*max\b/i.test(texto);
-      if (tiene17ProMax && !tiene18ProMax) {
-        texto += " / 18 Pro Max";
-      }
+      if (tiene17ProMax && !tiene18ProMax) texto += " / 18 Pro Max";
 
       const tiene17Pro = /\b17\s*pro\b(?!\s*max)/i.test(texto);
       const tiene18Pro = /\b18\s*pro\b(?!\s*max)/i.test(texto);
-      if (tiene17Pro && !tiene18Pro) {
-        texto += " / 18 Pro";
-      }
+      if (tiene17Pro && !tiene18Pro) texto += " / 18 Pro";
       return texto;
     }
 
@@ -717,33 +788,24 @@
 
       let generacion = 0;
       const matchNum = m.match(/\b(\d{1,2})\b/);
-      if (matchNum) {
-        generacion = parseInt(matchNum[1], 10);
-      } else if (m.includes("xs")) {
-        generacion = 10.5;
-      } else if (m.includes("xr")) {
-        generacion = 10.2;
-      } else if (/\bx\b/.test(m)) {
-        generacion = 10;
-      } else if (m.includes("se")) {
-        generacion = 9;
-      }
+      if (matchNum) generacion = parseInt(matchNum[1], 10);
+      else if (m.includes("xs")) generacion = 10.5;
+      else if (m.includes("xr")) generacion = 10.2;
+      else if (/\bx\b/.test(m)) generacion = 10;
+      else if (m.includes("se")) generacion = 9;
 
       let variante = 2;
-      if (m.includes("pro max") || m.includes("promax")) {
-        variante = 5;
-      } else if (m.includes("pro")) {
-        variante = 4;
-      } else if (m.includes("plus") || m.includes("air") || m.includes("max")) {
-        variante = 3;
-      } else if (m.includes("mini")) {
-        variante = 1;
-      }
+      if (m.includes("pro max") || m.includes("promax")) variante = 5;
+      else if (m.includes("pro")) variante = 4;
+      else if (m.includes("plus") || m.includes("air") || m.includes("max")) variante = 3;
+      else if (m.includes("mini")) variante = 1;
 
       return { grupo: 1, generacion: generacion, variante: variante, texto: m };
     }
 
     function armarMenuModelos() {
+      const select = document.getElementById("selectModelo");
+      const valorActual = select.value;
       const setModelos = new Set();
       catalogoCompleto.forEach(item => {
         extraerModelosIndividuales(item.modelo).forEach(m => setModelos.add(m));
@@ -759,40 +821,91 @@
         return a.localeCompare(b, undefined, { numeric: true });
       });
 
-      const select = document.getElementById("selectModelo");
+      select.innerHTML = `<option value="TODOS">Ver todos los modelos disponibles</option>`;
       listaOrdenada.forEach(mod => {
         const opt = document.createElement("option");
         opt.value = mod.toLowerCase();
         opt.textContent = mod;
         select.appendChild(opt);
       });
-    }
-
-    async function iniciarCatalogo() {
-      configurarLogo();
-      configurarSwipeModal();
-      try {
-        const res = await fetch(URL_SCRIPT + "?modo=catalogo");
-        catalogoCompleto = await res.json();
-        document.getElementById("estadoCarga").style.display = "none";
-        armarMenuModelos();
-        armarMenuCategorias();
-        aplicarFiltros();
-      } catch (err) {
-        document.getElementById("estadoCarga").innerHTML = "⚠️ Asegurate de pegar tu URL_SCRIPT en el código y publicar con acceso para 'Cualquier persona'.";
+      if (Array.from(select.options).some(o => o.value === valorActual)) {
+        select.value = valorActual;
       }
     }
 
     function armarMenuCategorias() {
       const setCat = new Set(catalogoCompleto.map(i => i.categoria));
       const cont = document.getElementById("contenedorCategorias");
+      cont.innerHTML = `
+        <button class="pill ${categoriaActual === 'TODAS' ? 'active' : ''}" onclick="seleccionarCategoria('TODAS', this)">Todo</button>
+        <button class="pill pill-descuento ${categoriaActual === 'DESCUENTOS' ? 'active' : ''}" onclick="seleccionarCategoria('DESCUENTOS', this)">🔥 Descuentos</button>
+      `;
       setCat.forEach(cat => {
         const btn = document.createElement("button");
-        btn.className = "pill";
+        btn.className = "pill" + (categoriaActual === cat ? " active" : "");
         btn.textContent = cat;
         btn.onclick = () => seleccionarCategoria(cat, btn);
         cont.appendChild(btn);
       });
+    }
+
+    function inicializarObserverScroll() {
+      if (!("IntersectionObserver" in window)) return;
+      const zona = document.getElementById("zonaCargarMas");
+      observerScroll = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && cantidadMostrada < productosFiltradosActuales.length) {
+          cargarSiguienteLote();
+        }
+      }, { rootMargin: "350px" });
+      observerScroll.observe(zona);
+    }
+
+    async function iniciarCatalogo() {
+      configurarLogo();
+      configurarSwipeModal();
+      inicializarObserverScroll();
+
+      // 1. Si el usuario ya entró antes, muestra el catálogo al instante desde la memoria del celular
+      let cachePrevioStr = "";
+      try {
+        cachePrevioStr = localStorage.getItem(CACHE_KEY) || "";
+        if (cachePrevioStr) {
+          const datosCache = JSON.parse(cachePrevioStr);
+          if (Array.isArray(datosCache) && datosCache.length > 0) {
+            catalogoCompleto = datosCache;
+            armarMenuModelos();
+            armarMenuCategorias();
+            aplicarFiltros();
+          }
+        }
+      } catch (e) {}
+
+      // Si es primera visita (sin caché), muestra tarjetas esqueleto animadas en vez de texto
+      if (catalogoCompleto.length === 0) {
+        mostrarSkeletons();
+      }
+
+      // 2. Trae los datos frescos en segundo plano y actualiza si hubo cambios
+      try {
+        const res = await fetch(URL_SCRIPT + "?modo=catalogo");
+        const textoFresco = await res.text();
+        const datosFrescos = JSON.parse(textoFresco);
+
+        if (textoFresco !== cachePrevioStr) {
+          catalogoCompleto = datosFrescos;
+          try { localStorage.setItem(CACHE_KEY, textoFresco); } catch (e) {}
+          armarMenuModelos();
+          armarMenuCategorias();
+          aplicarFiltros();
+        }
+      } catch (err) {
+        if (catalogoCompleto.length === 0) {
+          document.getElementById("grillaProductos").innerHTML = "";
+          const errEl = document.getElementById("estadoError");
+          errEl.style.display = "block";
+          errEl.innerHTML = "⚠️ No pudimos cargar el catálogo. Probá recargar la página.";
+        }
+      }
     }
 
     function seleccionarCategoria(cat, boton) {
@@ -832,6 +945,7 @@
       const grilla = document.getElementById("grillaProductos");
       grilla.innerHTML = "";
       varianteActivaPorCard = {};
+      cantidadMostrada = 0;
 
       let filtrados = catalogoCompleto.filter(item => {
         const modelosDelItem = extraerModelosIndividuales(item.modelo).map(m => m.toLowerCase());
@@ -856,7 +970,7 @@
         return pasaModelo && pasaCategoria && pasaBusqueda;
       });
 
-      // ORDEN: 1) Con stock arriba / Sin stock abajo | 2) Fundas arriba / Otros accesorios abajo | 3) Nuevos ingresos (abajo del Excel) primero
+      // ORDEN: 1) Con stock arriba / Sin stock abajo | 2) Fundas arriba / Otros accesorios abajo | 3) Nuevos ingresos primero
       filtrados.sort((a, b) => {
         const stockA = a.tieneStock ? 1 : 0;
         const stockB = b.tieneStock ? 1 : 0;
@@ -872,11 +986,23 @@
       productosFiltradosActuales = filtrados;
 
       if (productosFiltradosActuales.length === 0) {
+        document.getElementById("zonaCargarMas").style.display = "none";
         grilla.innerHTML = "<div style='grid-column: 1/-1; text-align:center; padding:40px; color:#6e6e73;'>No encontramos productos con ese filtro o búsqueda 😢</div>";
         return;
       }
 
-      productosFiltradosActuales.forEach((item, idx) => {
+      cargarSiguienteLote();
+    }
+
+    // Dibuja de a 16 productos para que la pantalla inicial aparezca al instante sin saturar la red
+    function cargarSiguienteLote() {
+      const grilla = document.getElementById("grillaProductos");
+      const inicio = cantidadMostrada;
+      const fin = Math.min(inicio + TAMANO_LOTE, productosFiltradosActuales.length);
+      const fragment = document.createDocumentFragment();
+
+      for (let idx = inicio; idx < fin; idx++) {
+        const item = productosFiltradosActuales[idx];
         let indexInicial = 0;
         if (categoriaActual === "DESCUENTOS") {
           const idxDesc = item.variantes.findIndex(v => v.descuento > 0);
@@ -887,15 +1013,15 @@
         const primeraVar = item.variantes[indexInicial];
         const modeloVisible = obtenerModeloVisible(item.modelo);
         const galeriaInicial = (primeraVar.fotos && primeraVar.fotos.length > 0) ? primeraVar.fotos : (item.fotosPrincipales || []);
-        const fotoInicial = galeriaInicial[0] || "";
+        const fotoRaw = galeriaInicial[0] || "";
+        const fotoOpt = optimizarUrlFoto(fotoRaw, 450);
 
-        // Si todas las variantes tienen "-" o vacío, no muestra texto de color ni circulitos
         const tieneColoresVisibles = item.variantes.some(v => !esColorSinEspecificar(v.color));
 
         const card = document.createElement("div");
         card.className = item.tieneStock ? "card" : "card agotado";
-        card.addEventListener("mouseenter", () => precargarVariantesItem(item), { once: true });
-        card.addEventListener("touchstart", () => precargarVariantesItem(item), { once: true, passive: true });
+        card.addEventListener("mouseenter", () => precargarVariantesItem(item, 450), { once: true });
+        card.addEventListener("touchstart", () => precargarVariantesItem(item, 450), { once: true, passive: true });
 
         let htmlSwatches = "";
         if (tieneColoresVisibles) {
@@ -905,7 +1031,7 @@
             let clasesSwatch = "swatch";
             if (vIdx === indexInicial) clasesSwatch += " active";
             if (v.stock <= 0) clasesSwatch += " swatch-agotado";
-            htmlSwatches += `<div class="${clasesSwatch}" style="background:${bg};" title="${v.color}" onclick="cambiarColorCard(${idx}, ${vIdx})"></div>`;
+            htmlSwatches += `<div class="${clasesSwatch}" data-vidx="${vIdx}" style="background:${bg};" title="${v.color}" onclick="cambiarColorCard(${idx}, ${vIdx})"></div>`;
           });
         }
 
@@ -923,8 +1049,14 @@
         const btnTexto = primeraVar.stock > 0 ? "➕ Agregar al pedido" : "🚫 Sin stock";
         const btnClase = primeraVar.stock > 0 ? "btn-agregar" : "btn-agregar btn-agotado";
 
+        // Las primeras 4 fotos visibles tienen máxima prioridad; el resto carga de forma diferida
+        const esPrioritaria = idx < 4;
+        const attrsCarga = esPrioritaria
+          ? `fetchpriority="high" decoding="async"`
+          : `loading="lazy" decoding="async"`;
+
         card.innerHTML = `
-          <div class="foto-container" id="fotoBox_${idx}" onclick="abrirDetalleProducto(${idx})">
+          <div class="foto-container shimmer-bg" id="fotoBox_${idx}" onclick="abrirDetalleProducto(${idx})">
             <div class="badges-top">
               <span class="badge-modelo">${modeloVisible}</span>
               ${badgeDerecho}
@@ -932,8 +1064,10 @@
             <span class="icono-zoom" title="Ampliar foto">🔍</span>
             <div class="loader-foto" id="loaderCard_${idx}"></div>
             <div class="foto-capa-imgs" id="imgWrap_${idx}">
-              ${fotoInicial 
-                ? `<img src="${fotoInicial}" data-src="${fotoInicial}" class="foto-capa" alt="${item.producto}" onload="imagenesPrecargadas.add('${fotoInicial}')">` 
+              ${fotoOpt 
+                ? `<img src="${fotoOpt}" data-src="${fotoOpt}" class="foto-capa cargando-init" alt="${item.producto}" ${attrsCarga}
+                     onload="this.classList.remove('cargando-init'); this.closest('.foto-container').classList.remove('shimmer-bg'); imagenesPrecargadas.add('${fotoOpt}');"
+                     onerror="if(this.src!=='${fotoRaw}'){this.src='${fotoRaw}';}else{this.classList.remove('cargando-init');}">` 
                 : `<div class="placeholder-foto"><span>📱</span>${item.producto}</div>`}
             </div>
           </div>
@@ -951,8 +1085,14 @@
             </div>
           </div>
         `;
-        grilla.appendChild(card);
-      });
+        fragment.appendChild(card);
+      }
+
+      grilla.appendChild(fragment);
+      cantidadMostrada = fin;
+
+      const zona = document.getElementById("zonaCargarMas");
+      zona.style.display = (cantidadMostrada < productosFiltradosActuales.length) ? "block" : "none";
     }
 
     function cambiarColorCard(cardIdx, varIdx) {
@@ -998,7 +1138,7 @@
       const contenedorSwatches = document.getElementById(`swatches_${cardIdx}`);
       if (contenedorSwatches) {
         const swatches = contenedorSwatches.querySelectorAll(".swatch");
-        swatches.forEach((s, idx) => s.classList.toggle("active", idx === varIdx));
+        swatches.forEach(s => s.classList.toggle("active", Number(s.dataset.vidx) === varIdx));
       }
 
       const imgWrap = document.getElementById(`imgWrap_${cardIdx}`);
@@ -1017,7 +1157,7 @@
 
     function abrirDetalleProducto(cardIdx) {
       const item = productosFiltradosActuales[cardIdx];
-      precargarVariantesItem(item);
+      precargarVariantesItem(item, 1000);
       document.getElementById("detalleImgWrap").innerHTML = "";
 
       const varIdx = varianteActivaPorCard[cardIdx] || 0;
