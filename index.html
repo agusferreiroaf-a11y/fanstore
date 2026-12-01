@@ -556,80 +556,97 @@
       grilla.innerHTML = html;
     }
 
-    function cambiarImagenSuave(contenedorWrap, loaderEl, urlOriginal, textoAlt, nombreFallback, esGrande) {
+function cambiarImagenSuave(contenedorWrap, loaderEl, urlOriginal, textoAlt, nombreFallback, esGrande) {
       if (!contenedorWrap) return;
+      if (loaderEl) loaderEl.style.display = "none"; // Elimina el circulito de carga
+
       const reqId = String(Date.now() + Math.random());
       contenedorWrap.dataset.reqId = reqId;
 
       if (!urlOriginal) {
-        if (loaderEl) loaderEl.style.display = "none";
         contenedorWrap.innerHTML = esGrande
           ? `<div class="placeholder-foto" style="font-size:16px;"><span style="font-size:52px;">📱</span>${nombreFallback || "FanStore"}</div>`
           : `<div class="placeholder-foto"><span>📱</span>${nombreFallback || "FanStore"}</div>`;
         return;
       }
 
-      const nuevaUrl = optimizarUrlFoto(urlOriginal, esGrande ? 1000 : 450);
+      const urlChica = optimizarUrlFoto(urlOriginal, 450);
+      const urlObjetivo = esGrande ? optimizarUrlFoto(urlOriginal, 800) : urlChica;
 
       const imgsActuales = contenedorWrap.querySelectorAll("img.foto-capa");
       const ultimaImg = imgsActuales[imgsActuales.length - 1];
-      if (ultimaImg && ultimaImg.dataset.src === nuevaUrl) {
-        if (loaderEl) loaderEl.style.display = "none";
-        return;
-      }
+      if (ultimaImg && ultimaImg.dataset.src === urlObjetivo) return;
 
-      const mostrarNueva = (srcFinal) => {
+      const mostrarNueva = (srcFinal, instantaneo) => {
         if (contenedorWrap.dataset.reqId !== reqId) return;
-        if (loaderEl) loaderEl.style.display = "none";
 
         const nuevaImg = document.createElement("img");
         nuevaImg.src = srcFinal;
         nuevaImg.dataset.src = srcFinal;
         nuevaImg.alt = textoAlt || "FanStore";
         nuevaImg.className = "foto-capa";
-        nuevaImg.style.opacity = "0";
+        nuevaImg.style.opacity = instantaneo ? "1" : "0";
         contenedorWrap.appendChild(nuevaImg);
 
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            nuevaImg.style.opacity = "1";
-          });
-        });
-
-        setTimeout(() => {
-          if (contenedorWrap.dataset.reqId !== reqId) return;
+        if (instantaneo) {
           Array.from(contenedorWrap.children).forEach(hijo => {
             if (hijo !== nuevaImg) hijo.remove();
           });
-        }, 280);
+        } else {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              nuevaImg.style.opacity = "1";
+            });
+          });
+          setTimeout(() => {
+            if (contenedorWrap.dataset.reqId !== reqId) return;
+            Array.from(contenedorWrap.children).forEach(hijo => {
+              if (hijo !== nuevaImg) hijo.remove();
+            });
+          }, 280);
+        }
       };
 
-      if (imagenesPrecargadas.has(nuevaUrl)) {
-        mostrarNueva(nuevaUrl);
-      } else {
-        const timerLoader = setTimeout(() => {
-          if (contenedorWrap.dataset.reqId === reqId && loaderEl) {
-            loaderEl.style.display = "block";
-          }
-        }, 120);
-
-        const pre = new Image();
-        pre.onload = () => {
-          clearTimeout(timerLoader);
-          imagenesPrecargadas.add(nuevaUrl);
-          mostrarNueva(nuevaUrl);
-        };
-        pre.onerror = () => {
-          clearTimeout(timerLoader);
-          // Respaldo con la URL original si el parámetro de tamaño fallara
-          if (nuevaUrl !== urlOriginal) {
-            mostrarNueva(urlOriginal);
-          } else if (contenedorWrap.dataset.reqId === reqId && loaderEl) {
-            loaderEl.style.display = "none";
-          }
-        };
-        pre.src = nuevaUrl;
+      // Si ya está descargada en memoria, aparece al instante
+      if (imagenesPrecargadas.has(urlObjetivo)) {
+        mostrarNueva(urlObjetivo, contenedorWrap.children.length === 0);
+        return;
       }
+
+      // Al abrir el zoom, muestra al instante la foto de 450px ya cargada en la tarjeta (cero pantalla blanca)
+      if (esGrande && (contenedorWrap.children.length === 0 || imagenesPrecargadas.has(urlChica))) {
+        const yaEsChica = ultimaImg && ultimaImg.dataset.src === urlChica;
+        if (!yaEsChica) {
+          const preview = document.createElement("img");
+          preview.src = urlChica;
+          preview.dataset.src = urlChica;
+          preview.alt = textoAlt || "FanStore";
+          preview.className = "foto-capa";
+          preview.style.opacity = "1";
+          preview.onerror = () => { if (preview.src !== urlOriginal) preview.src = urlOriginal; };
+          contenedorWrap.appendChild(preview);
+
+          if (contenedorWrap.children.length > 1) {
+            Array.from(contenedorWrap.children).forEach(hijo => {
+              if (hijo !== preview) hijo.remove();
+            });
+          }
+        }
+        if (urlObjetivo === urlChica) return;
+      }
+
+      // Carga la versión en 800px en silencio por detrás y la funde suavemente
+      const pre = new Image();
+      pre.onload = () => {
+        imagenesPrecargadas.add(urlObjetivo);
+        mostrarNueva(urlObjetivo, false);
+      };
+      pre.onerror = () => {
+        if (urlObjetivo !== urlOriginal) {
+          mostrarNueva(urlOriginal, false);
+        }
+      };
+      pre.src = urlObjetivo;
     }
 
     function normalizarTexto(texto) {
@@ -1155,12 +1172,17 @@
       agregarAlPedido(v.sku, armarDescripcionItem(item, v), v.precio);
     }
 
-    function abrirDetalleProducto(cardIdx) {
+  function abrirDetalleProducto(cardIdx) {
       const item = productosFiltradosActuales[cardIdx];
-      precargarVariantesItem(item, 1000);
-      document.getElementById("detalleImgWrap").innerHTML = "";
-
       const varIdx = varianteActivaPorCard[cardIdx] || 0;
+      const varActiva = item.variantes[varIdx];
+
+      if (varActiva && varActiva.fotos) {
+        varActiva.fotos.forEach(u => precargarUrl(u, 800));
+      }
+      precargarVariantesItem(item, 800);
+
+      document.getElementById("detalleImgWrap").innerHTML = "";
       renderizarModalDetalle(cardIdx, varIdx);
       document.getElementById("modalDetalle").style.display = "flex";
     }
