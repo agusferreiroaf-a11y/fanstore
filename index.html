@@ -988,7 +988,7 @@ function cambiarImagenSuave(contenedorWrap, loaderEl, urlOriginal, textoAlt, nom
       });
 
       // ORDEN: 1) Con stock arriba / Sin stock abajo | 2) Fundas arriba / Otros accesorios abajo | 3) Nuevos ingresos primero
-      filtrados.sort((a, b) => {
+    filtrados.sort((a, b) => {
         const stockA = a.tieneStock ? 1 : 0;
         const stockB = b.tieneStock ? 1 : 0;
         if (stockB !== stockA) return stockB - stockA;
@@ -996,6 +996,16 @@ function cambiarImagenSuave(contenedorWrap, loaderEl, urlOriginal, textoAlt, nom
         const fundaA = esCategoriaFunda(a.categoria) ? 1 : 0;
         const fundaB = esCategoriaFunda(b.categoria) ? 1 : 0;
         if (fundaB !== fundaA) return fundaB - fundaA;
+
+        const tipoA = a.ordenTipo || 0;
+        const tipoB = b.ordenTipo || 0;
+        if (tipoB !== tipoA) return tipoB - tipoA;
+
+        if (tipoA === 1 && tipoB === 1) {
+          const numA = (a.ordenNum !== undefined) ? a.ordenNum : 999999;
+          const numB = (b.ordenNum !== undefined) ? b.ordenNum : 999999;
+          if (numA !== numB) return numA - numB;
+        }
 
         return (b.ultimaFila || 0) - (a.ultimaFila || 0);
       });
